@@ -22,7 +22,7 @@ Goal: Upgrade the app to a premium, modern aesthetic with glassmorphism, cohesiv
 
 
 ## 1) Design Tokens (CSS variables)
-Add semantic tokens in `src/app/globals.css` under `:root` and `[data-theme="dark"]`. Do not hardcode brand hex in components.
+Add semantic tokens in `src/app/globals.css` under `:root` and `[data-theme="dark"]`. Cover surfaces, text, brand, neutrals, borders, focus rings, and semantic ramps so no component needs literal hex values.
 
 ```css
 :root {
@@ -35,15 +35,25 @@ Add semantic tokens in `src/app/globals.css` under `:root` and `[data-theme="dar
   /* Text */
   --text-primary: 17 24 39;
   --text-muted: 107 114 128;
+  --text-inverted: 255 255 255;
 
   /* Brand */
   --brand: 80 100 255;
   --brand-foreground: 255 255 255;
 
+  /* Neutrals & borders */
+  --neutral-50: 249 250 251;
+  --neutral-100: 243 244 246;
+  --neutral-200: 229 231 235;
+  --border-subtle: 15 23 42 / 0.06;
+  --border-strong: 15 23 42 / 0.14;
+  --border-glass: 255 255 255 / 0.35;
+
   /* States */
   --success: 16 185 129;
   --warning: 245 158 11;
   --danger: 239 68 68;
+  --info: 79 70 229;
 
   /* Elevation & radii */
   --radius-sm: 10px;
@@ -56,6 +66,9 @@ Add semantic tokens in `src/app/globals.css` under `:root` and `[data-theme="dar
   --blur-lg: 22px;
   --shadow-soft: 0 8px 24px rgba(15, 23, 42, 0.08);
   --shadow-glass: 0 8px 24px rgba(15, 23, 42, 0.12);
+
+  /* Focus */
+  --focus-ring: 80 100 255 / 0.4;
 }
 
 [data-theme="dark"] {
@@ -66,22 +79,40 @@ Add semantic tokens in `src/app/globals.css` under `:root` and `[data-theme="dar
 
   --text-primary: 232 234 240;
   --text-muted: 156 163 175;
+  --text-inverted: 15 23 42;
 
   --brand: 129 148 255; /* keep a cooler hue in dark mode */
   --brand-foreground: 15 23 42;
 
+  --neutral-50: 30 32 42;
+  --neutral-100: 39 42 58;
+  --neutral-200: 59 64 84;
+  --border-subtle: 255 255 255 / 0.08;
+  --border-strong: 255 255 255 / 0.16;
+  --border-glass: 255 255 255 / 0.25;
+
   --shadow-soft: 0 8px 28px rgba(0, 0, 0, 0.45);
   --shadow-glass: 0 10px 30px rgba(0, 0, 0, 0.55);
+
+  --focus-ring: 129 148 255 / 0.45;
 }
 
 /* Utility hooks (map to Tailwind via theme extension) */
 .shadow-soft { box-shadow: var(--shadow-soft); }
 .shadow-glass { box-shadow: var(--shadow-glass); }
+
+/* Typography scale hooks (example) */
+:root {
+  --font-xs: 0.75rem;
+  --font-sm: 0.875rem;
+  --font-md: 1rem;
+  --font-lg: 1.25rem;
+}
 ```
 
 
 ## 2) Tailwind configuration extensions
-Adjust `tailwind.config.ts` to expose tokens as utilities (do not hardcode literal rgba in components). Add extended colors, radii, shadows, and backdrops.
+Adjust `tailwind.config.ts` to expose tokens as utilities (do not hardcode literal rgba in components). Extend colors, borderColor, ringColor, radii, shadows, backdrop blur, gradients, and animation timing so tokens propagate everywhere (focus rings, chips, skeletons, etc.).
 
 ```ts
 // tailwind.config.ts (extend only)
@@ -95,7 +126,25 @@ theme: {
       text: {
         primary: 'rgb(var(--text-primary))',
         muted: 'rgb(var(--text-muted))',
+        inverted: 'rgb(var(--text-inverted))',
       },
+      neutral: {
+        50: 'rgb(var(--neutral-50))',
+        100: 'rgb(var(--neutral-100))',
+        200: 'rgb(var(--neutral-200))',
+      },
+      success: 'rgb(var(--success))',
+      warning: 'rgb(var(--warning))',
+      danger: 'rgb(var(--danger))',
+      info: 'rgb(var(--info))',
+    },
+    borderColor: {
+      subtle: 'rgb(var(--border-subtle))',
+      strong: 'rgb(var(--border-strong))',
+      glass: 'rgb(var(--border-glass))',
+    },
+    ringColor: {
+      brand: 'rgb(var(--focus-ring))',
     },
     borderRadius: {
       sm: 'var(--radius-sm)',
@@ -110,6 +159,18 @@ theme: {
       sm: 'var(--blur-sm)',
       md: 'var(--blur-md)',
       lg: 'var(--blur-lg)',
+    },
+    backgroundImage: {
+      'page-gradient': 'radial-gradient(circle at top, rgba(var(--brand),0.08), transparent 60%)',
+    },
+    animation: {
+      'fade-scale': 'fade-scale 220ms ease-out',
+    },
+    keyframes: {
+      'fade-scale': {
+        '0%': { opacity: 0, transform: 'scale(0.98)' },
+        '100%': { opacity: 1, transform: 'scale(1)' },
+      },
     },
   },
 }
@@ -142,8 +203,8 @@ export function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        "rounded-lg border border-white/10 bg-[color:rgb(var(--bg-surface))] shadow-soft",
-        "dark:border-white/5",
+        "rounded-lg border border-[color:rgb(var(--border-subtle))] bg-[color:rgb(var(--bg-surface))] shadow-soft",
+        "dark:border-[color:rgb(var(--border-strong))]",
         className
       )}
       {...props}
@@ -158,8 +219,7 @@ export function GlassCard({ className, ...props }: React.ComponentProps<'div'>) 
   return (
     <div
       className={cn(
-        "rounded-lg border border-white/20 bg-[color:rgb(var(--bg-elev-2))] backdrop-blur-lg shadow-glass",
-        "dark:border-white/10",
+        "rounded-lg border border-[color:rgb(var(--border-glass))] bg-[color:rgb(var(--bg-elev-2))] backdrop-blur-lg shadow-glass",
         className
       )}
       {...props}
@@ -175,9 +235,9 @@ const base = "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm tran
 
 export const buttonVariants = {
   primary: "bg-brand text-brand-foreground shadow-soft hover:opacity-95",
-  subtle: "bg-neutral-100 text-text-primary hover:bg-neutral-200 dark:bg-white/10 dark:text-white dark:hover:bg-white/15",
-  ghost: "text-text-muted hover:bg-neutral-100/70 dark:hover:bg-white/5",
-  glass: "bg-[color:rgb(var(--bg-elev-2))] backdrop-blur-md text-text-primary border border-white/20 shadow-glass hover:bg-white/30 dark:border-white/10",
+  subtle: "bg-[color:rgb(var(--neutral-100))] text-text-primary hover:bg-[color:rgb(var(--neutral-200))]",
+  ghost: "text-text-muted hover:bg-[color:rgb(var(--neutral-50))]/80 dark:hover:bg-[color:rgb(var(--neutral-50))]/20",
+  glass: "bg-[color:rgb(var(--bg-elev-2))] backdrop-blur-md text-text-primary border border-[color:rgb(var(--border-glass))] shadow-glass hover:bg-[color:rgb(var(--bg-elev-2))]/80",
 };
 ```
 
@@ -186,10 +246,10 @@ Unified status semantics for invoices, appointments, etc.
 ```tsx
 function StatusChip({ tone = "success", children }: { tone?: "success" | "warning" | "danger" | "info"; children: React.ReactNode }) {
   const map: Record<string, string> = {
-    success: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/20",
-    warning: "bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/20",
-    danger: "bg-rose-500/10 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/20",
-    info: "bg-brand/10 text-[color:rgb(var(--brand))] ring-1 ring-[color:rgb(var(--brand))]/20",
+    success: "bg-[color:rgb(var(--success))]/10 text-[color:rgb(var(--success))] ring-1 ring-[color:rgb(var(--success))]/20",
+    warning: "bg-[color:rgb(var(--warning))]/12 text-[color:rgb(var(--warning))] ring-1 ring-[color:rgb(var(--warning))]/20",
+    danger: "bg-[color:rgb(var(--danger))]/12 text-[color:rgb(var(--danger))] ring-1 ring-[color:rgb(var(--danger))]/25",
+    info: "bg-[color:rgb(var(--info))]/12 text-[color:rgb(var(--info))] ring-1 ring-[color:rgb(var(--info))]/20",
   };
   return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs", map[tone])}>{children}</span>;
 }
@@ -197,56 +257,70 @@ function StatusChip({ tone = "success", children }: { tone?: "success" | "warnin
 
 
 ## 5) Density toggle
-Provide a global density preference persisted to local storage (and optionally user profile). Affect paddings for `Table`, `List`, `Card`, `Form`. Implement via data attribute on `html` or `body`.
+Provide a global density preference persisted to local storage (and optionally user profile). Affect paddings for `Table`, `List`, `Card`, `Form`. Implement via data attribute on `html` or `body` and swap spacing tokens through CSS variables (avoid sprinkling utility classes on each row).
 
 ```tsx
 // On toggle:
 document.documentElement.dataset.density = nextDensity; // 'comfortable' | 'compact'
 
 /* globals.css */
-[data-density="compact"] .density-px { padding-left: 0.5rem; padding-right: 0.5rem; }
-[data-density="compact"] .density-py { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+:root {
+  --density-px: 1rem;
+  --density-py: 0.75rem;
+}
+
+[data-density="compact"] {
+  --density-px: 0.5rem;
+  --density-py: 0.35rem;
+}
+
+.density-stack {
+  padding-inline: var(--density-px);
+  padding-block: var(--density-py);
+}
 ```
 
-Apply classes like `density-px density-py` on table rows, cells, list items.
+Apply a single `density-stack` helper (or Tailwind plugin variant) on table rows, list items, and card bodies. Persist density + theme with `next-themes` or equivalent so Supabase layouts match user preferences across sessions.
 
 
 ## 6) Navigation and command palette
 - Enhance active state: color + 1px underline offset (`after:` border) for precision.
-- Add command palette (e.g., `cmdk` or custom) with actions: New Patient/Invoice/Note, Navigate to routes, Quick filters.
-- Hover tooltips with hotkey hints; ensure `aria-keyshortcuts` usage.
+- Add a command palette built on `cmdk` (or `kbar`) so we get fuzzy search, keyboard navigation, and virtualization for free. Actions should pull from Supabase (recent patients, invoices) plus static routes.
+- Palette + nav shortcuts need an action registry (JSON contract containing id, label, icon, execute handler). Persist frequently used actions so we can surface “last used” chips.
+- Hover tooltips with hotkey hints; use `aria-keyshortcuts` and announce palette open/close to SR users.
 
 
 ## 7) Tables and data views
-- Column chooser, resizing, pinning, and saved views. Persist per user.
+- Base implementation on TanStack Table + TanStack Virtual to cover column chooser, resizing, pinning, and large data sets without reinventing virtualization.
+- Saved views persist per user in Supabase (table: `table_views` keyed by route + user id). Include filters, sorting, density, and column order.
 - Sticky filter bar with glass surface: `bg-[color:rgb(var(--bg-elev-1))] backdrop-blur-md border-b`.
 - Row hover actions with `ghost` buttons; in compact density show always-visible icons.
-- Virtualize long tables; ensure skeleton rows match density.
+- Skeleton and empty states must respect density tokens so UI never jumps when switching view presets.
 
 
 ## 8) Calendar premium look
-- Day/Week/Month/Agenda views with smooth transitions.
+- Build on FullCalendar (React) or `@internationalized/date` + custom grid (if we want App Router streaming). Whichever we choose must support Day/Week/Month/Agenda, recurring events, and resource colors.
 - Event card: glass “pill” with crisp borders; colored accent stripe for type (telehealth vs in-studio).
-- Drag to reschedule with snap; ghost outline while dragging.
-- Timezone badge and “Now” line with subtle glow.
+- Drag to reschedule with snap; ghost outline while dragging. Use `@dnd-kit/core` or the calendar’s native drag hooks; update Supabase via optimistic mutation with rollback on failure.
+- Timezone badge and “Now” line with subtle glow. Sync timezone from user profile to avoid inconsistent displays.
 
 
 ## 9) Notes experience
-- Structured templates (configurable schemas), snippets, and AI-ready fields.
-- Autosave with version history and diff; export to PDF with branded print styles.
-- Minimal chrome editor toolbar with `subtle` buttons; status chip for “Draft/Signed.”
+- Structured templates (configurable schemas), snippets, and AI-ready fields. Store template metadata in Supabase (`note_templates` table) and expose via server actions.
+- Autosave with version history and diff; export to PDF with branded print styles. Version history can live in `session_notes_versions` referencing the parent note id; diff UI should show field-level changes.
+- Minimal chrome editor toolbar with `subtle` buttons; status chip for “Draft/Signed.” Use a shared rich-text component so billing + notes share keyboard shortcuts.
 
 
 ## 10) Billing polish
-- Status chips (Draft, Sent, Viewed, Paid, Overdue) with consistent colors.
-- Inline line item editing with glass toolbar; bulk actions on selection.
-- Payment link preview surface (glass card) with QR and copy button.
+- Status chips (Draft, Sent, Viewed, Paid, Overdue) with consistent colors (reuse `StatusChip`).
+- Inline line item editing with glass toolbar; bulk actions on selection. Use a local state store (`zustand`) to batch edits before syncing Supabase to avoid thrashing network requests.
+- Payment link preview surface (glass card) with QR and copy button sourced from Supabase functions / Stripe metadata.
 
 
 ## 11) Motion
-- Subtle fade/scale on page enter; crossfade for tabs; honor `prefers-reduced-motion`.
+- Use `framer-motion` primitives for page/section transitions (staggered fade/scale) and fall back gracefully when `prefers-reduced-motion` is set.
 - Button press: 2–3px translate-y with spring; success check micro animation.
-- Avoid animating blur/radius frequently; animate opacity/transform primarily.
+- Avoid animating blur/radius frequently; animate opacity/transform primarily and keep timeline ≤ 250ms for responsiveness.
 
 
 ## 12) Accessibility
@@ -270,20 +344,20 @@ Apply classes like `density-px density-py` on table rows, cells, list items.
 
 
 ## 15) Deliverables & Sequencing (for Codex)
-1. Add tokens in `globals.css` and Tailwind extensions (no UI change yet).
-2. Update `AppShell` header to glass surface with backdrop blur and new shadows.
-3. Refactor `Card` and Button variants to token-based backgrounds and shadows; add `GlassCard` and `subtle`/`glass` buttons.
-4. Implement density system (data attribute + utility classes) and wire to a user preference toggle.
-5. Enhance main nav active/hover states; introduce command palette with create/navigate actions.
-6. Convert page headers to consistent layout (title, description, primary actions; sticky filter bar with glass surface where applicable).
-7. Upgrade tables: chooser, pinning, saved views, sticky glass filter, skeletons; add virtualization where list size >= 200 rows.
-8. Calendar styling and interactions: glass event cards, drag/resnap, agenda view for small screens.
-9. Notes polish: templates, autosave, version history, editor chrome using `subtle` buttons and chips.
-10. Billing polish: status chips, inline edit, glass toolbar, payment link preview.
-11. Dark mode QA across all routes; adjust tokens where contrast fails.
-12. A11y pass: focus ring visibility on glass, keyboard reachability, ARIA.
-13. Performance pass: profile backdrops, shadows, and bundle split; ensure no CLS.
-14. Visual regression tests for header, nav, tables, and calendar.
+1. Introduce the full token set in `globals.css` and wire Tailwind extensions (colors, borders, rings, animations) without UI changes.
+2. Install/implement `next-themes` (theme + density persistence) and verify CSS variable swapping works server + client.
+3. Update `AppShell` header + background plus main navigation active state to the new glass aesthetic; ensure legible focus rings.
+4. Refactor Card, Button, Chips, and supporting primitives to consume tokens (including GlassCard + new button variants).
+5. Implement the command palette using `cmdk` with a shared action registry and Supabase-backed recents.
+6. Standardize page headers and sticky filter bars to tokenized layouts with density-aware spacing.
+7. Modernize tables using TanStack Table + TanStack Virtual, saved views stored in Supabase, and skeleton/empty states honoring density.
+8. Upgrade the calendar experience with the chosen calendar + drag-and-drop library, optimistic reschedule, and glass styling.
+9. Enhance the notes experience (templates, autosave/version history, editor chrome) tied to Supabase tables.
+10. Polish billing (status chips, inline editing using a local store, payment link preview glass card).
+11. Layer in motion/micro-interactions with framer-motion, ensuring reduced-motion fallbacks.
+12. Dark mode QA across all routes; tweak tokens where contrast fails.
+13. Accessibility pass: focus ring visibility on glass, keyboard reachability, ARIA roles/labels.
+14. Performance + regression tests: profile blur/shadow usage, Lighthouse targets, add visual regression snapshots for header/nav/tables/calendar.
 
 
 ## 16) Example: applying glass to header and filters
@@ -312,5 +386,3 @@ Use sparingly for legibility; prefer solid surfaces for dense text.
 - Visual QA in 5 breakpoints (320, 375, 768, 1024, 1440).
 - Theme QA (light/dark), density QA, keyboard navigation, and screen reader checks.
 - Performance thresholds: no obvious jank at 60fps interactions; Lighthouse ≥ 90 UI-related categories.
-
-

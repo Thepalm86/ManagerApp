@@ -240,7 +240,6 @@ export const getSessionNotesForPatient = async (patientId: string, limit = 10): 
   if (error) throw error;
   return (data ?? []).map(mapSessionNote);
 };
-});
 
 export const getDashboardMetrics = cache(async (): Promise<DashboardMetrics> => {
   const supabase = createServerSupabaseClient();
